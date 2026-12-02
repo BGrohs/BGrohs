@@ -13,6 +13,8 @@
   weekly.py prune --keep 7 [--site DIR] [--dry-run]
       Delete daily editions older than the newest KEEP days, but only those covered by a
       weekly review. Removes data, scripts, audio (repo and SITE_DIR) and updates indexes.
+  weekly.py prune-weekly --keep-days 90 [--site DIR] [--dry-run]
+      Delete weekly reviews whose week ended more than KEEP_DAYS days ago.
 """
 import argparse
 import json
@@ -217,6 +219,30 @@ def cmd_prune(a):
     print(f"pruned {len(removed)} edition(s)" + (f"; kept {len(skipped)} not yet covered by a weekly review: {', '.join(skipped)}" if skipped else ""))
 
 
+def cmd_prune_weekly(a):
+    cutoff = (datetime.now().date() - timedelta(days=a.keep_days)).isoformat()
+    site = Path(a.site).expanduser() if a.site else None
+    removed = [w["week"] for w in weekly_reviews() if w["end"] < cutoff]
+    for wk in removed:
+        targets = [WDATA / f"{wk}.json", WSCRIPTS / f"{wk}.txt", *WSCRIPTS.glob(f"#{wk} - *.txt")]
+        if site:
+            targets += [site / "weekly" / "data" / f"{wk}.json", site / "weekly" / "scripts" / f"{wk}.txt",
+                        *(site / "weekly" / "audio").glob(f"{wk}.*")]
+        for t in targets:
+            if t.exists():
+                print(("would delete " if a.dry_run else "delete ") + str(t))
+                if not a.dry_run:
+                    t.unlink()
+    if not a.dry_run and removed:
+        for idx_path in [WDATA / "index.json"] + ([site / "weekly" / "data" / "index.json"] if site else []):
+            if idx_path.exists():
+                idx = json.loads(idx_path.read_text())
+                idx["reviews"] = [r for r in idx["reviews"] if r["week"] not in removed]
+                idx["latest"] = idx["reviews"][0]["week"] if idx["reviews"] else None
+                idx_path.write_text(json.dumps(idx, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    print(f"pruned {len(removed)} weekly review(s) older than {a.keep_days} days")
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -224,8 +250,10 @@ def main():
     p = sub.add_parser("build"); p.add_argument("file")
     p = sub.add_parser("uncovered"); p.add_argument("--keep", type=int, default=7)
     p = sub.add_parser("prune"); p.add_argument("--keep", type=int, default=7); p.add_argument("--site"); p.add_argument("--dry-run", action="store_true")
+    p = sub.add_parser("prune-weekly"); p.add_argument("--keep-days", type=int, default=90); p.add_argument("--site"); p.add_argument("--dry-run", action="store_true")
     a = ap.parse_args()
-    {"digest": cmd_digest, "build": cmd_build, "uncovered": cmd_uncovered, "prune": cmd_prune}[a.cmd](a)
+    {"digest": cmd_digest, "build": cmd_build, "uncovered": cmd_uncovered, "prune": cmd_prune,
+     "prune-weekly": cmd_prune_weekly}[a.cmd](a)
 
 
 if __name__ == "__main__":

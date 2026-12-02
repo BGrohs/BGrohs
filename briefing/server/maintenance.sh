@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Daily maintenance after the morning briefing:
 #   1. catch-up reviews for old editions that no weekly review covers yet
-#   2. the regular weekly review on WEEKLY_DAY (default Sunday)
-#   3. delete daily editions older than RETENTION_DAYS that a review covers
+#   2. the regular weekly review on WEEKLY_DAY (default Monday), covering the 7 days up to yesterday
+#   3. delete daily editions older than RETENTION_DAYS that a review covers,
+#      and weekly reviews older than WEEKLY_RETENTION_DAYS
 # Started by morning-briefing-maintenance.timer (see setup_weekly.sh). Safe to run by hand.
 set -uo pipefail
 export GIT_TERMINAL_PROMPT=0
@@ -11,7 +12,8 @@ REPO="$(cd "$(dirname "$0")/../.." && pwd)"
 cd "$REPO"
 source briefing/server/config.env
 RETENTION_DAYS="${RETENTION_DAYS:-7}"
-WEEKLY_DAY="${WEEKLY_DAY:-7}"          # 1 = Monday ... 7 = Sunday
+WEEKLY_DAY="${WEEKLY_DAY:-1}"          # 1 = Monday ... 7 = Sunday
+WEEKLY_RETENTION_DAYS="${WEEKLY_RETENTION_DAYS:-90}"
 WEEKLY_URL="${SITE_URL%/}/weekly/"
 
 TODAY="$(TZ=Europe/Berlin date +%F)"
@@ -88,17 +90,14 @@ fi
 
 # 2. Regular weekly review.
 if [ "$(TZ=Europe/Berlin date +%u)" = "$WEEKLY_DAY" ] || [ "${FORCE_WEEKLY:-0}" = "1" ]; then
-  if [ ! -f "briefing/data/$TODAY.json" ]; then
-    echo "today's edition is missing, reviewing up to yesterday"
-    END="$(date -d "$TODAY -1 day" +%F)"
-  else
-    END="$TODAY"
-  fi
+  # The finished week: the 7 days up to and including yesterday (Monday run -> Mon..Sun).
+  END="$(date -d "$TODAY -1 day" +%F)"
   make_review "$END" 7 || notify "Weekly Review failed" "Log: $REPO/$LOG" "$WEEKLY_URL" high warning
 fi
 
 # 3. Retention.
 python3 briefing/weekly.py prune --keep "$RETENTION_DAYS" --site "$SITE_DIR"
+python3 briefing/weekly.py prune-weekly --keep-days "$WEEKLY_RETENTION_DAYS" --site "$SITE_DIR"
 publish_site
 
 git add -A briefing/data briefing/scripts briefing/weekly

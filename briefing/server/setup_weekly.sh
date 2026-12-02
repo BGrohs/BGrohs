@@ -10,7 +10,8 @@ grep -q '^RETENTION_DAYS=' briefing/server/config.env || cat >> briefing/server/
 
 # Weekly review and retention (maintenance.sh)
 RETENTION_DAYS=7          # keep the newest 7 daily editions
-WEEKLY_DAY=7              # 1 = Monday ... 7 = Sunday
+WEEKLY_DAY=1              # 1 = Monday ... 7 = Sunday
+WEEKLY_RETENTION_DAYS=90  # delete weekly reviews after about 3 months
 # Optional server TTS for the weekly review; placeholders {SCRIPT} {JSON} {OUT}
 WEEKLY_TTS_CMD=""
 EOF

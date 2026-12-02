@@ -1,9 +1,9 @@
 # Weekly Review: run book
 
-Once a week (Sunday by default) the daily editions of the past seven days are condensed into
+Every Monday the daily editions of the past week (Monday to Sunday) are condensed into
 one review of **at most 30 minutes** (3,000 to 4,300 spoken words). Daily editions older than
-seven days are deleted afterwards, but only once a weekly review covers them. The weekly
-reviews themselves are kept.
+seven days are deleted afterwards, but only once a weekly review covers them. Weekly reviews
+are deleted after about three months.
 
 ## What goes in
 

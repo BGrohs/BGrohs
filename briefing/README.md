@@ -27,9 +27,9 @@ copies the site to `SITE_DIR`, commits, and sends the ntfy push.
 ## Weekly review and 7-day retention
 
 `server/maintenance.sh` runs daily at 05:00 (timer from `server/setup_weekly.sh`):
-on Sundays it writes a weekly review of at most 30 minutes (`WEEKLY.md`, `weekly.py`),
+on Mondays it writes a weekly review of the past Monday-to-Sunday week of at most 30 minutes (`WEEKLY.md`, `weekly.py`),
 shown on its own page at `<SITE_URL>/weekly/`; then it deletes daily editions older than
-7 days, but only those a weekly review covers. Old uncovered editions get a catch-up review first.
+7 days, but only those a weekly review covers, and weekly reviews older than 90 days. Old uncovered editions get a catch-up review first.
 
     git pull && bash briefing/server/setup_weekly.sh
     python3 briefing/weekly.py prune --keep 7 --site ~/morning-briefing-site --dry-run
