@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Weekly Review</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,500..800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Layout: same system as the daily briefing; a week strip of the seven days on top, then the player, then themed sections. */
+:root {
+  --bg: #eef1f5; --surface: #ffffff; --surface-2: #e3e8ef; --fg: #141b26; --muted: #5a6577; --line: #d3dae4;
+  --accent: #b5650d; --accent-ink: #ffffff; --crit: #c62a2a; --high: #c76a00; --notable: #2f62b8;
+  --crit-bg: #fbe9e9; --high-bg: #fdf0df; --notable-bg: #e7eefa;
+  --f-display: "Archivo", "Arial Narrow", system-ui, sans-serif;
+  --f-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0c1220; --surface: #141c2d; --surface-2: #1c2639; --fg: #e6eaf1; --muted: #93a0b5; --line: #26314a;
+    --accent: #f0a944; --accent-ink: #1a1206; --crit: #ff6b6b; --high: #ffa94a; --notable: #7aa7ff;
+    --crit-bg: #3a1a20; --high-bg: #3a2a14; --notable-bg: #182a4a; color-scheme: dark;
+  }
+}
+* { box-sizing: border-box; }
+html { padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+body {
+  margin: 0; background: var(--bg); color: var(--fg); font-family: var(--f-body); font-size: 16px; line-height: 1.55;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap { max-width: 760px; margin: 0 auto; padding-block: 20px 64px; display: grid; gap: 26px; }
+a { color: var(--accent); }
+button, select { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.nav { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: .88rem; }
+.mast { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px; }
+.mast h1 { font-family: var(--f-display); font-stretch: 78%; font-weight: 800; font-size: clamp(2rem, 7vw, 2.9rem); line-height: 1; margin: 0; }
+.kicker { font-family: var(--f-mono); font-size: .8rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+select { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; max-width: 100%; }
+
+.days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.days a, .days span { text-align: center; padding: 6px 2px; border-radius: 6px; font-family: var(--f-mono); font-size: .72rem; text-decoration: none; background: var(--surface-2); color: var(--muted); }
+.days a { color: var(--fg); background: var(--surface); border: 1px solid var(--line); }
+.days b { display: block; font-size: .95rem; font-family: var(--f-display); }
+
+.player { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px; display: grid; gap: 10px; box-shadow: 0 6px 24px -14px rgba(0,0,0,.35); }
+.player audio { width: 100%; }
+.prow { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.play { width: 48px; height: 48px; border-radius: 50%; border: 0; cursor: pointer; background: var(--accent); color: var(--accent-ink); display: grid; place-items: center; }
+.play svg { width: 20px; height: 20px; fill: currentColor; }
+.pmeta { font-size: .85rem; color: var(--muted); font-family: var(--f-mono); }
+.small { font-size: .82rem; color: var(--muted); margin: 0; }
+
+.glance ol { margin: 6px 0 0; padding-left: 1.3em; display: grid; gap: 4px; font-weight: 500; }
+.eyebrow { font-family: var(--f-mono); font-size: .72rem; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin: 0; }
+.stats { display: flex; flex-wrap: wrap; gap: 6px 16px; font-family: var(--f-mono); font-size: .78rem; color: var(--muted); margin-top: 8px; }
+
+section.sec { display: grid; gap: 12px; }
+section.sec > h2 { font-family: var(--f-display); font-stretch: 82%; font-weight: 750; font-size: 1.45rem; margin: 0; }
+.item { background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--sev, var(--line)); border-radius: 10px; padding: 14px 16px; display: grid; gap: 8px; min-width: 0; }
+.item[data-sev="critical"] { --sev: var(--crit); --sevbg: var(--crit-bg); }
+.item[data-sev="high"] { --sev: var(--high); --sevbg: var(--high-bg); }
+.item[data-sev="notable"] { --sev: var(--notable); --sevbg: var(--notable-bg); }
+.ihead { display: flex; gap: 10px; align-items: start; justify-content: space-between; }
+.item h3 { margin: 0; font-size: 1.05rem; line-height: 1.35; font-weight: 600; min-width: 0; }
+.sev { font-family: var(--f-mono); font-size: .68rem; letter-spacing: .06em; text-transform: uppercase; padding: 2px 7px; border-radius: 4px; background: var(--sevbg); color: var(--sev); white-space: nowrap; }
+.chips { display: flex; flex-wrap: wrap; gap: 5px; }
+.chips span, .chips a { font-family: var(--f-mono); font-size: .72rem; padding: 1px 6px; border: 1px solid var(--line); border-radius: 4px; color: var(--muted); text-decoration: none; }
+.chips a { color: var(--accent); }
+.item p { margin: 0; overflow-wrap: anywhere; }
+.why { color: var(--muted); }
+.why b, .action b { color: var(--fg); font-weight: 600; }
+.action { padding: 8px 10px; border-radius: 6px; background: var(--surface-2); font-size: .93rem; }
+.ifoot { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: .85rem; align-items: center; }
+.linkbtn { background: none; border: 0; padding: 0; cursor: pointer; color: var(--accent); text-decoration: underline; font-size: .85rem; margin-left: auto; }
+.full { border-top: 1px dashed var(--line); padding-top: 8px; display: grid; gap: 8px; }
+.empty { background: var(--surface); border: 1px dashed var(--line); border-radius: 12px; padding: 28px 20px; }
+.empty h2 { font-family: var(--f-display); font-stretch: 82%; margin: 0 0 6px; }
+@media (max-width: 480px) { .days span, .days a { font-size: .62rem; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav class="nav"><a href="../">← Daily briefings</a><span class="small" id="range"></span></nav>
+  <header class="mast">
+    <div><div class="kicker" id="kicker">Weekly</div><h1>Weekly Review</h1></div>
+    <label class="small" for="week">Week <select id="week"></select></label>
+  </header>
+  <main id="main" class="wrap" style="padding:0">
+    <div class="empty">
+      <h2>The first weekly review arrives on Sunday</h2>
+      <p class="small">Every Sunday the week's daily briefings are condensed into a review of up to 30 minutes. Daily editions older than seven days are removed once a review covers them.</p>
+    </div>
+  </main>
+</div>
+<script>
+(() => {
+  const $ = s => document.querySelector(s);
+  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const store = { get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
+  const fmt = (iso, o) => new Date(iso + "T12:00:00").toLocaleDateString("en-GB", o);
+  let index = { reviews: [] }, daily = new Set(), w = null;
+  const synth = window.speechSynthesis; let speaking = false, q = [], qi = 0;
+
+  async function init() {
+    try { index = await (await fetch("data/index.json", { cache: "no-store" })).json(); } catch {}
+    try { (await (await fetch("../data/index.json", { cache: "no-store" })).json()).briefings.forEach(b => daily.add(b.date)); } catch {}
+    const sel = $("#week");
+    sel.innerHTML = index.reviews.map(r => `<option value="${esc(r.week)}">${esc(r.week)} · ${esc(fmt(r.start, { day: "numeric", month: "short" }))}–${esc(fmt(r.end, { day: "numeric", month: "short" }))}</option>`).join("") || "<option>None yet</option>";
+    sel.disabled = !index.reviews.length;
+    sel.addEventListener("change", () => load(sel.value));
+    const h = (location.hash.match(/^#w-(\d{4}-W\d{2})$/) || [])[1];
+    const pick = index.reviews.some(r => r.week === h) ? h : index.latest;
+    if (pick) load(pick);
+  }
+
+  async function load(week) {
+    stopSpeech();
+    try { w = await (await fetch(`data/${week}.json`, { cache: "no-store" })).json(); } catch { return; }
+    $("#week").value = week;
+    history.replaceState(null, "", `#w-${week}`);
+    $("#kicker").textContent = `${week}`;
+    $("#range").textContent = `${fmt(w.start, { day: "numeric", month: "long" })} – ${fmt(w.end, { day: "numeric", month: "long", year: "numeric" })}`;
+    const days = [];
+    for (let d = new Date(w.start + "T12:00:00"); d <= new Date(w.end + "T12:00:00"); d.setDate(d.getDate() + 1)) {
+      const iso = d.toISOString().slice(0, 10);
+      const lab = `${d.toLocaleDateString("en-GB", { weekday: "short" })}<b>${d.getDate()}</b>`;
+      days.push(daily.has(iso) ? `<a href="../#d-${iso}" title="Open daily edition">${lab}</a>` : `<span title="Daily edition removed">${lab}</span>`);
+    }
+    const st = w.stats || {};
+    const secs = w.sections.filter(s => s.items.length);
+    let hasAudio = false;
+    try { hasAudio = (await fetch(`audio/${week}.mp3`, { method: "HEAD", cache: "no-store" })).ok; } catch {}
+    $("#main").innerHTML = `
+      <div class="days" aria-label="Daily editions of this week">${days.join("")}</div>
+      <div class="player">
+        ${hasAudio
+          ? `<audio id="audio" controls preload="metadata" src="audio/${esc(week)}.mp3"></audio>`
+          : `<div class="prow"><button class="play" id="speak" aria-label="Read aloud"><svg viewBox="0 0 24 24" id="sicon"><path d="M7 4v16l13-8z"/></svg></button>
+             <span class="pmeta" id="smeta">Read aloud with this device's voice · ~${st.minutes ?? "–"} min</span></div>`}
+      </div>
+      <div class="glance">
+        <p class="eyebrow">This week</p>
+        <ol>${w.headlines.map(h => `<li>${esc(h)}</li>`).join("")}</ol>
+        <div class="stats"><span>${st.items ?? "–"} stories</span><span>${st.sources ?? "–"} sources</span><span>~${st.minutes ?? "–"} min</span></div>
+      </div>
+      ${secs.map(s => `<section class="sec"><h2>${esc(s.title)}</h2>${s.items.map(it => `
+        <article class="item" data-sev="${esc(it.severity)}">
+          <div class="ihead"><h3>${esc(it.headline)}</h3><span class="sev">${esc(it.severity)}</span></div>
+          <div class="chips">${(it.dates || []).map(d => daily.has(d) ? `<a href="../#d-${esc(d)}">${esc(fmt(d, { weekday: "short", day: "numeric" }))}</a>` : `<span>${esc(fmt(d, { weekday: "short", day: "numeric" }))}</span>`).join("")}${(it.tags || []).map(t => `<span>${esc(t)}</span>`).join("")}</div>
+          <p>${esc(it.summary)}</p>
+          ${it.why ? `<p class="why"><b>Why it matters:</b> ${esc(it.why)}</p>` : ""}
+          ${it.action ? `<p class="action"><b>Action:</b> ${esc(it.action)}</p>` : ""}
+          <div class="ifoot">${it.sources.map(x => `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.name)}</a>`).join("")}<button class="linkbtn" data-full>Full story</button></div>
+          <div class="full" hidden>${it.spoken.split(/\n\n+/).map(p => `<p>${esc(p)}</p>`).join("")}</div>
+        </article>`).join("")}</section>`).join("")}`;
+    if (hasAudio) setupAudio(week); else $("#speak")?.addEventListener("click", () => speaking ? stopSpeech() : startSpeech());
+  }
+
+  document.addEventListener("click", e => {
+    const b = e.target.closest("[data-full]"); if (!b) return;
+    const f = b.closest(".item").querySelector(".full"); f.hidden = !f.hidden; b.textContent = f.hidden ? "Full story" : "Hide story";
+  });
+
+  function setupAudio(week) {
+    const a = $("#audio"), key = "wpos:" + week;
+    a.addEventListener("loadedmetadata", () => { const p = store.get(key, 0); if (p && p < a.duration - 5) a.currentTime = p; }, { once: true });
+    let last = 0;
+    a.addEventListener("timeupdate", () => { if (Math.abs(a.currentTime - last) > 5) { last = a.currentTime; store.set(key, a.currentTime); } });
+    if ("mediaSession" in navigator) {
+      navigator.mediaSession.metadata = new MediaMetadata({ title: `Weekly Review ${week}`, artist: "Morning Briefing", album: w.title });
+      navigator.mediaSession.setActionHandler("seekbackward", d => { a.currentTime = Math.max(0, a.currentTime - (d.seekOffset || 15)); });
+      navigator.mediaSession.setActionHandler("seekforward", d => { a.currentTime = Math.min(a.duration, a.currentTime + (d.seekOffset || 30)); });
+    }
+  }
+
+  // Browser speech fallback when no server audio exists for this week.
+  function chunks(text) {
+    const out = [];
+    for (const para of text.split(/\n\n+/)) {
+      let cur = "";
+      for (const s of para.match(/[^.!?]+[.!?]+["')\]]*\s*|[^.!?]+$/g) || [para]) { if ((cur + s).length > 220 && cur) { out.push(cur.trim()); cur = ""; } cur += s; }
+      if (cur.trim()) out.push(cur.trim());
+    }
+    return out;
+  }
+  function startSpeech() {
+    if (!synth) return;
+    q = [...chunks(w.intro)];
+    w.sections.filter(s => s.items.length).forEach(s => { q.push(...chunks(s.spoken_intro)); s.items.forEach(i => q.push(...chunks(i.spoken))); });
+    q.push(...chunks(w.outro));
+    qi = store.get("wspeech:" + w.week, 0); if (qi >= q.length) qi = 0;
+    speaking = true; $("#sicon").innerHTML = '<path d="M6 4h4v16H6zM14 4h4v16h-4z"/>'; next();
+  }
+  function next() {
+    if (!speaking || qi >= q.length) { stopSpeech(); return; }
+    const u = new SpeechSynthesisUtterance(q[qi]);
+    const v = synth.getVoices().find(v => /^en/i.test(v.lang) && /premium|enhanced|natural|siri/i.test(v.name)) || synth.getVoices().find(v => /^en/i.test(v.lang));
+    if (v) u.voice = v; u.lang = v?.lang || "en-US";
+    u.onend = () => { if (!speaking) return; qi++; store.set("wspeech:" + w.week, qi); $("#smeta").textContent = `${Math.round(100 * qi / q.length)} % played`; next(); };
+    synth.speak(u);
+  }
+  function stopSpeech() { speaking = false; synth?.cancel(); const i = $("#sicon"); if (i) i.innerHTML = '<path d="M7 4v16l13-8z"/>'; }
+
+  init();
+})();
+</script>
+</body>
+</html>
